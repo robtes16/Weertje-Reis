@@ -284,7 +284,7 @@ seg('#s5',[[1,'Vloeiend'],[0,'Alleen echte beelden']],()=>S.vl,v=>{S.vl=+v;vlk()
 seg('#s3',[['nl','Nederlands'],['en','English']],()=>S.lang,v=>{S.lang=v;taal()});
 function landtekst(){$('#wloc').innerHTML=LD.omtrek;$('#wloc').setAttribute('aria-label',LD.heel[S.lang=='en'?1:0]);$('#tipk').textContent=lnaam(LI);$('#geg').textContent=vt(LD.bron);$$('.lwis').forEach(b=>{b.innerHTML=`<img alt="" src="land-${LI.id}.png">`;b.title=vt('Wissel van land');b.setAttribute('aria-label',`${lnaam(LI)}. ${vt('Wissel van land')}`)});$('#dier').textContent=LD.css}
 /* ---- het icon: de telefoon leest het bij Add to Home Screen uit de pagina. Daarom na een keuze de pagina opnieuw laden zodra Settings dichtgaat ---- */
-const IC=[['zon','Zon','icon'],['palm','Palmeiland','palm']],icoonr=()=>$('#s6').innerHTML=IC.map(([v,t,f])=>`<button data-v="${v}" aria-pressed="${(S.icoon||'zon')==v}"><img alt="" src="${f}-180.png?v=0.9"><span>${vt(t)}</span></button>`).join('');segs.push(icoonr);let icw=0;
+const IC=[['zon','Zon','icon'],['palm','Palmeiland','palm']],icoonr=()=>$('#s6').innerHTML=IC.map(([v,t,f])=>`<button data-v="${v}" aria-pressed="${(S.icoon||'zon')==v}"><img alt="" src="${f}-180.png?v=0.10"><span>${vt(t)}</span></button>`).join('');segs.push(icoonr);let icw=0;
 $('#s6').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v==(S.icoon||'zon'))return;S.icoon=b.dataset.v;save();icoonr();icw=!icw};$('#set').addEventListener('close',()=>{if(icw)location.reload()});
 function taal(){document.documentElement.lang=S.lang;landtekst();VAST.forEach(([f,t])=>f(vt(t)));segs.forEach(f=>f());navt();names();vlk();tijdk();if(vak){wlaag();bk='';start_()}lijst();drawAll()}
 /* ---- plaatsen ---- */
@@ -403,8 +403,11 @@ $('#wt_').oninput=e=>{if(!wt.length)return;sleep_=true;stopw();laadalle();const[
 $('#wloc').onclick=()=>{if(vak)wpas()};ppw();
 
 const PIJL='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 3 10.5l7.6 2.900L13.500 21z"/></svg>';
-function names(){for(const e of $$('.tabs')){e.innerHTML=S.pl.map((p,i)=>`<button data-i="${i}" aria-pressed="${i==S.cur}">${p.auto?PIJL:''}${esc(naamv(p))}</button>`).join('');const b=e.children[S.cur];/* gekozen plaats in het midden; is de naam zo lang dat er naast geen plek is voor een volgende, dan netjes vooraan beginnen */if(b){const m=(e.clientWidth-b.offsetWidth)/2,x=b.getBoundingClientRect().left-e.getBoundingClientRect().left+e.scrollLeft;e.scrollLeft=x-(m<40?0:m)}}}
-$$('.tabs').forEach(q=>q.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(+b.dataset.i==S.cur)plaatsen();else kies(+b.dataset.i)});
+/* in de balk alleen de gekozen plaats, net als in Weertje. Tikken opent de lijst met plaatsen */
+function names(){const p=P();for(const e of $$('.tabs'))e.innerHTML=`<button aria-haspopup="dialog">${p.auto?PIJL:''}${esc(naamv(p))}</button>`;$$('.tabs').forEach(naampas)}
+/* een lange naam iets kleiner tot hij past; pas als dat niet genoeg is met puntjes */
+const naampas=e=>{const b=e.firstElementChild;if(!b||!e.clientWidth)return;for(let g=22;g>=16;g-=.5){b.style.fontSize=g+'px';if(b.scrollWidth<=b.clientWidth)break}},naamro=new ResizeObserver(l=>l.forEach(x=>naampas(x.target)));$$('.tabs').forEach(e=>naamro.observe(e));document.fonts?.ready.then(()=>$$('.tabs').forEach(naampas));
+$$('.tabs').forEach(q=>q.onclick=e=>{if(e.target.closest('button'))plaatsen()});
 function kies(i){S.cur=i;save();open=-1;pu=false;home=true;names();F=null;$('#weer').scrollTop=$('#days').scrollTop=0;Z0=null;if(kaart())wolken();refresh(1)}
 function plaatsen(){$('#q').value='';$('#pn').textContent='';$('#res').innerHTML='';lijst();$('#pl').showModal();$('#pl .rol').scrollTop=0}
 
@@ -429,7 +432,7 @@ function gps(cb){if(!navigator.geolocation)return cb?.(NOGPS());navigator.geoloc
 $('#auto').onclick=()=>{$('#pn').textContent=vt('Locatie zoeken…');gps((m,k)=>{$('#pn').textContent=m||'';if(!m){kies(k);$('#pl').close()}})};
 $$('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$$('dialog').forEach(d=>d.onclick=e=>{if(e.target==d)d.close()});
 /* ---- wisselen van land ---- */
-const landbestand=id=>LANDDATA[id]?Promise.resolve():new Promise((k,x)=>{const e=document.createElement('script');e.src=`land-${id}.js?v=0.9`;e.onload=()=>LANDDATA[id]?k():x(Error('land'));e.onerror=()=>{e.remove();x(Error('land'))};document.body.append(e)});
+const landbestand=id=>LANDDATA[id]?Promise.resolve():new Promise((k,x)=>{const e=document.createElement('script');e.src=`land-${id}.js?v=0.10`;e.onload=()=>LANDDATA[id]?k():x(Error('land'));e.onerror=()=>{e.remove();x(Error('land'))};document.body.append(e)});
 /* de keuzelijst: van elk land de plek die daar gekozen is, hoe laat het er is en, als die bewaard is, de temperatuur */
 function landlijst(){$('#lnm').textContent='';$('#lnl').innerHTML=LANDEN.map(l=>{const q=S.per[l.id],p=q?.pl?.[q.cur|0]??q?.pl?.[0],o=p&&oudF(p),t=new Date().toLocaleTimeString('nl-NL',{timeZone:l.tz,hour:'2-digit',minute:'2-digit'});return`<button class="lkrt" data-l="${l.id}" aria-pressed="${!!S.gekozen&&l.id==S.land}" style="background-image:linear-gradient(100deg,${l.v})"><img alt="" src="land-${l.id}.png"><span><b>${esc(lnaam(l))}</b><small>${esc(p?naamv(p):l.plek)} • ${t}${o?.current?.temperature_2m!=null?` • ${nf(Math.round(o.current.temperature_2m)||0)}°`:''}</small></span>${S.gekozen&&l.id==S.land?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"/></svg>':''}</button>`}).join('')}
 function landkies(){landlijst();if(!$('#ln').open)$('#ln').showModal()}
