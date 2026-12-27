@@ -136,7 +136,7 @@ async function haal(p){const c=pak(p),vers=c?.E&&Date.now()-c.Et<3*36e5,u=`https
 /* ---- wanneer regent het: het kortste stuk van de dag waarin 70% van de regen valt ---- */
 function wanneerR(q0,n){const R=F.hourly.precipitation,a=Array.from({length:n},(_,i)=>R[q0+1+i]||0),tot=a.reduce((x,y)=>x+y,0);if(tot<.5)return null;let b=[0,n];for(let i=0;i<n;i++){let s=0;for(let k=i;k<n;k++){s+=a[k];if(s>=tot*.7){if(k-i+1<b[1]-b[0])b=[i,k+1];break}}}return{tot,van:q0%24+b[0],tot_:q0%24+b[1],len:b[1]-b[0]}}
 const uu=h=>String(h).padStart(2,'0')+':00',zin=(q,n,nu)=>{const w=wanneerR(q,n);return!w?vt(nu?'De rest van vandaag vrijwel droog':'Vrijwel droog'):w.len>8?vt(nu?'Vandaag verspreid over de dag regen':'Verspreid over de dag regen'):`${vt(nu?'Vandaag vooral regen tussen':'Vooral regen tussen')} ${uu(w.van)} ${vt('en')} ${uu(w.tot_)}`};
-let open=-1,ob=new Set(),home=true;
+let open=-1,/* geopende dag per uur in plaats van per 2 uur */pu=false,home=true;
 function drawW(){if(!F||S.tab!='weer')return;const c=F.current,H=F.hourly,D=F.daily,nu=lucht(F.hi,1),cd=c.weather_code??3,nat=cd>=51;
  if(c.cloud_cover!=null)nu.sky=lichtheid(1-c.cloud_cover/100);nu.n=nat?[55,65,67,75,82,86].includes(cd)?3:[53,63,73,81,57,95,96].includes(cd)?2:1:0;nu.flits=cd>=95?1:0;nu.mist=cd==45||cd==48?1:0;nu.kind=cd==96||cd==99?'hagel':cd>=71&&cd<=77||cd==85||cd==86?'sneeuw':[56,57,66,67].includes(cd)?'mix':'regen';if(nat)nu.sky=Math.max(1,nu.sky);nu.day=c.is_day;nu.maan=maanop(Date.now());
  const old=$('#pf')?.scrollLeft,ver=(F.utc_offset_seconds||0)!=-new Date().getTimezoneOffset()*60,g=nf(c.temperature_2m,1),q0=F.hi,rest=(F.d0+1)*24-q0;
@@ -153,10 +153,10 @@ function drawW(){if(!F||S.tab!='weer')return;const c=F.current,H=F.hourly,D=F.da
    h+=`<div class="hr"><p class="zr">${i&&i<5?`<b class="wz">${zin(q,ln)}</b>`:''}<span>${zonp(j)==null?'':i?`${vt('Zon')}: <b>${pr0(zonp(j))}</b> ${vt('van de dag')}`:`${vt('Zon vandaag, hele dag')}: <b>${pr0(zonp(j))}</b>`}</span><span>${vt('Kans op regen')}: <b>${nf(ch)}%</b></span>${r&&r[1]>0?`<span class="wb">${vt('Waarschijnlijk')} <b>${r[0]==r[1]?r[0]:r[0]+' '+vt('tot')+' '+r[1]} mm</b> ${vt('regen')}</span>`:''}</p>`;
    /* zon per blok: minuten zon, gevuld naar het deel dat de zon op is */
    const zu=(q,n)=>{const T=k=>Date.parse(H.time[k]+':00Z'),a=T(q),l=Math.min(a+n*36e5,Date.parse(D.sunset[j]+':00Z'))-Math.max(a,Date.parse(D.sunrise[j]+':00Z'));if(l<=6e4)return vul2(zonv(0,1),'–');const z=H.sunshine_duration.slice(q+1,q+1+n).reduce((x,v)=>x+(v||0),0);return vul2(zonv(Math.min(1,z*1e3/l),z<30),Math.round(z/60)+' min')};
-   const rij=(z,L,n,k)=>{return`<${k==null?'div':'button'} class="hb"${k==null?'':` data-k="${k}"`}><span>${uu(z%24)}</span>${icon(L)}${cel(H.temperature_2m[z])}${zu(z,n)}${vul2(drup(L.mm,n*4),nf(L.mm,1)+' mm')}<span class="w">${arrow(H.wind_direction_10m[z])}${nf(bft(H.wind_speed_10m[z]))}</span></${k==null?'div':'button'}>`};
-   for(let k=0;k<24;k+=2){const y=j*24+k;if(y+1<F.hi)continue;if(ob.has(k)||y<F.hi)for(let z=Math.max(y,F.hi);z<y+2;z++)h+=rij(z,lucht(z,1),1,y<F.hi?null:k);else h+=rij(y,lucht(y,2),2,k)}h+='</div>'}}
+   const rij=(z,L,n)=>{return`<button class="hb" data-k="${z%24}"><span>${uu(z%24)}</span>${icon(L)}${cel(H.temperature_2m[z])}${zu(z,n)}${vul2(drup(L.mm,n*4),nf(L.mm,1)+' mm')}<span class="w">${arrow(H.wind_direction_10m[z])}${nf(bft(H.wind_speed_10m[z]))}</span></button>`};
+   for(let k=0;k<24;k+=2){const y=j*24+k;if(y+1<F.hi)continue;if(pu||y<F.hi)for(let z=Math.max(y,F.hi);z<y+2;z++)h+=rij(z,lucht(z,1),1);else h+=rij(y,lucht(y,2),2)}h+='</div>'}}
  h+=`<p class="note bron">${esc(naamv(P()))}${F.elevation!=null?`, ${vt('op')} ${nf(Math.round(F.elevation))} m ${vt('hoogte')}`:''}. ${vt('Berekend om')} ${wanneer(F.t)}.<br>${vt(LD.bronzin)}</p>`;
- const d=$('#days');d.hidden=false;d.innerHTML=h;d.querySelectorAll('.day').forEach(b=>b.onclick=()=>{open=open==b.dataset.i?-1:+b.dataset.i;ob.clear();hou()});d.querySelectorAll('button.hb').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;ob.has(k)?ob.delete(k):ob.add(k);hou()})}
+ const d=$('#days');d.hidden=false;d.innerHTML=h;d.querySelectorAll('.day').forEach(b=>b.onclick=()=>{open=open==b.dataset.i?-1:+b.dataset.i;pu=false;hou()});d.querySelectorAll('button.hb').forEach(b=>b.onclick=()=>{/* de hele dag per uur of terug; het uur dat je aantikt blijft op zijn plek staan */const k=+b.dataset.k,y=b.getBoundingClientRect().top;pu=!pu;hou();const e=[...d.querySelectorAll('.hb')].filter(x=>+x.dataset.k<=k).pop(),v=e?e.getBoundingClientRect().top-y:0;(getComputedStyle(d).overflowY=='auto'?d:$('#weer')).scrollTop+=v})}
 const hou=()=>{const y=$('#weer').scrollTop,z=$('#days').scrollTop;drawW();$('#weer').scrollTop=y;$('#days').scrollTop=z};
 /* ---- voelbare tikjes bij het schuiven ----
    Safari kan niet trillen vanuit een webpagina; wel geeft een schakelaar een tikje als je vinger het midden passeert.
@@ -284,7 +284,7 @@ seg('#s5',[[1,'Vloeiend'],[0,'Alleen echte beelden']],()=>S.vl,v=>{S.vl=+v;vlk()
 seg('#s3',[['nl','Nederlands'],['en','English']],()=>S.lang,v=>{S.lang=v;taal()});
 function landtekst(){$('#wloc').innerHTML=LD.omtrek;$('#wloc').setAttribute('aria-label',LD.heel[S.lang=='en'?1:0]);$('#tipk').textContent=lnaam(LI);$('#geg').textContent=vt(LD.bron);$$('.lwis').forEach(b=>{b.innerHTML=`<img alt="" src="land-${LI.id}.png">`;b.title=vt('Wissel van land');b.setAttribute('aria-label',`${lnaam(LI)}. ${vt('Wissel van land')}`)});$('#dier').textContent=LD.css}
 /* ---- het icon: de telefoon leest het bij Add to Home Screen uit de pagina. Daarom na een keuze de pagina opnieuw laden zodra Settings dichtgaat ---- */
-const IC=[['zon','Zon','icon'],['palm','Palmeiland','palm']],icoonr=()=>$('#s6').innerHTML=IC.map(([v,t,f])=>`<button data-v="${v}" aria-pressed="${(S.icoon||'zon')==v}"><img alt="" src="${f}-180.png?v=0.8"><span>${vt(t)}</span></button>`).join('');segs.push(icoonr);let icw=0;
+const IC=[['zon','Zon','icon'],['palm','Palmeiland','palm']],icoonr=()=>$('#s6').innerHTML=IC.map(([v,t,f])=>`<button data-v="${v}" aria-pressed="${(S.icoon||'zon')==v}"><img alt="" src="${f}-180.png?v=0.9"><span>${vt(t)}</span></button>`).join('');segs.push(icoonr);let icw=0;
 $('#s6').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v==(S.icoon||'zon'))return;S.icoon=b.dataset.v;save();icoonr();icw=!icw};$('#set').addEventListener('close',()=>{if(icw)location.reload()});
 function taal(){document.documentElement.lang=S.lang;landtekst();VAST.forEach(([f,t])=>f(vt(t)));segs.forEach(f=>f());navt();names();vlk();tijdk();if(vak){wlaag();bk='';start_()}lijst();drawAll()}
 /* ---- plaatsen ---- */
@@ -405,7 +405,7 @@ $('#wloc').onclick=()=>{if(vak)wpas()};ppw();
 const PIJL='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 3 10.5l7.6 2.900L13.500 21z"/></svg>';
 function names(){for(const e of $$('.tabs')){e.innerHTML=S.pl.map((p,i)=>`<button data-i="${i}" aria-pressed="${i==S.cur}">${p.auto?PIJL:''}${esc(naamv(p))}</button>`).join('');const b=e.children[S.cur];/* gekozen plaats in het midden; is de naam zo lang dat er naast geen plek is voor een volgende, dan netjes vooraan beginnen */if(b){const m=(e.clientWidth-b.offsetWidth)/2,x=b.getBoundingClientRect().left-e.getBoundingClientRect().left+e.scrollLeft;e.scrollLeft=x-(m<40?0:m)}}}
 $$('.tabs').forEach(q=>q.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(+b.dataset.i==S.cur)plaatsen();else kies(+b.dataset.i)});
-function kies(i){S.cur=i;save();open=-1;ob.clear();home=true;names();F=null;$('#weer').scrollTop=$('#days').scrollTop=0;Z0=null;if(kaart())wolken();refresh(1)}
+function kies(i){S.cur=i;save();open=-1;pu=false;home=true;names();F=null;$('#weer').scrollTop=$('#days').scrollTop=0;Z0=null;if(kaart())wolken();refresh(1)}
 function plaatsen(){$('#q').value='';$('#pn').textContent='';$('#res').innerHTML='';lijst();$('#pl').showModal();$('#pl .rol').scrollTop=0}
 
 const heeft=p=>S.pl.findIndex(q=>!q.auto&&kmaf(q.a,q.b,p.a,p.b)<1),rijp=(p,s,k)=>`<button class="pr" data-${s}="${k}"><b>${esc(p.n)}</b><small>${esc(p.r?vt(p.r):'')}</small></button>`;
@@ -429,7 +429,7 @@ function gps(cb){if(!navigator.geolocation)return cb?.(NOGPS());navigator.geoloc
 $('#auto').onclick=()=>{$('#pn').textContent=vt('Locatie zoeken…');gps((m,k)=>{$('#pn').textContent=m||'';if(!m){kies(k);$('#pl').close()}})};
 $$('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$$('dialog').forEach(d=>d.onclick=e=>{if(e.target==d)d.close()});
 /* ---- wisselen van land ---- */
-const landbestand=id=>LANDDATA[id]?Promise.resolve():new Promise((k,x)=>{const e=document.createElement('script');e.src=`land-${id}.js?v=0.8`;e.onload=()=>LANDDATA[id]?k():x(Error('land'));e.onerror=()=>{e.remove();x(Error('land'))};document.body.append(e)});
+const landbestand=id=>LANDDATA[id]?Promise.resolve():new Promise((k,x)=>{const e=document.createElement('script');e.src=`land-${id}.js?v=0.9`;e.onload=()=>LANDDATA[id]?k():x(Error('land'));e.onerror=()=>{e.remove();x(Error('land'))};document.body.append(e)});
 /* de keuzelijst: van elk land de plek die daar gekozen is, hoe laat het er is en, als die bewaard is, de temperatuur */
 function landlijst(){$('#lnm').textContent='';$('#lnl').innerHTML=LANDEN.map(l=>{const q=S.per[l.id],p=q?.pl?.[q.cur|0]??q?.pl?.[0],o=p&&oudF(p),t=new Date().toLocaleTimeString('nl-NL',{timeZone:l.tz,hour:'2-digit',minute:'2-digit'});return`<button class="lkrt" data-l="${l.id}" aria-pressed="${!!S.gekozen&&l.id==S.land}" style="background-image:linear-gradient(100deg,${l.v})"><img alt="" src="land-${l.id}.png"><span><b>${esc(lnaam(l))}</b><small>${esc(p?naamv(p):l.plek)} • ${t}${o?.current?.temperature_2m!=null?` • ${nf(Math.round(o.current.temperature_2m)||0)}°`:''}</small></span>${S.gekozen&&l.id==S.land?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"/></svg>':''}</button>`}).join('')}
 function landkies(){landlijst();if(!$('#ln').open)$('#ln').showModal()}
@@ -458,7 +458,7 @@ trekken('weer',()=>breed()?[$('#lk'),$('#days')]:[...$('#lk').children,$('#days'
 let wmaat='',wtm=0;const maat=()=>{const k=[$('main').clientWidth,breed(),innerHeight>700].join();if(k===wmaat)return;const eerst=!wmaat;wmaat=k;if(eerst)return;if(kaart()){if(vak)wpas();bk='';start_();return}if(!F)return;if(S.tab=='graf'){const g=$('#gs'),u=g.scrollLeft/PD;drawG();g.scrollLeft=u*PD;return}const u=($('#pf')?.scrollLeft||0)/PH,t=home;drawW();if(!t)$('#pf').scrollLeft=u*PH};
 new ResizeObserver(()=>{clearTimeout(wtm);wtm=setTimeout(maat,60)}).observe($('main'));
 /* langer dan 10 minuten uit beeld: weer beginnen in de Lijst */
-let weg_=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)weg_=Date.now();else{if(weg_&&Date.now()-weg_>6e5){$$('dialog[open]').forEach(d=>d.close());open=-1;ob.clear();tab('weer');for(const q of['#weer','#days','#lk'])if($(q))$(q).scrollTop=0}weg_=0}});
+let weg_=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)weg_=Date.now();else{if(weg_&&Date.now()-weg_>6e5){$$('dialog[open]').forEach(d=>d.close());open=-1;pu=false;tab('weer');for(const q of['#weer','#days','#lk'])if($(q))$(q).scrollTop=0}weg_=0}});
 const wakker=()=>{if(document.hidden)return;if(P().auto)gps();refresh();if(kaart())wolken()};document.addEventListener('visibilitychange',wakker);addEventListener('online',()=>{if(bad)refresh(2)});setInterval(()=>{if(!document.hidden){refresh();if(kaart())wolken()}},6e4);
 if(location.protocol=='https:')navigator.serviceWorker?.register('sw.js').catch(e=>console.warn('sw',e));
 theme();taal();tab('weer');refresh(1);if(P().auto)gps();
