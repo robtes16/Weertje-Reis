@@ -197,10 +197,12 @@ function veeg(host,bak,nul,niet){let g=null;
 /* ---- grafieken: temperatuur, neerslag, zon en wind, van gisteren tot en met 14 dagen vooruit, in de tijd van de plek zelf ---- */
 const AX=36;let PD=132,sel=null,gkey='';
 /* zoomen: van een halve dag tot 7 dagen per schermbreedte; S.dg = aantal dagen in beeld */
+/* beginstand van de grafiek: vandaag 00:00, maar nooit zo ver terug dat nu voorbij een zesde van het scherm valt */
+let grust=0;const gnu=()=>Math.max(F.d0*PD,(F.hi+daar(F,Date.now()).slice(14,16)/60)*PD/24-gwb()/6);
 const gwb=()=>($('#gs').clientWidth||Math.min(innerWidth,430))-AX,pdg=v=>Math.max(gwb()/Math.min(breed()?14:7,F?.nd||7),Math.min(Math.max(gwb(),Math.min(gwb()*2,760)),v));
 function drawG(){const gs=$('#gs');if(!F){gkey='';gs.innerHTML=`<p class="msg"${bad?'':' style="color:var(--soft)"'}>${vt(bad?'Het weer laadt nu niet. Controleer je verbinding en open de app opnieuw.':'Laden…')}</p>`;return}
  /* andere plaats of net geopend: weer bij vandaag beginnen */const vers=gkey!=F.key;if(vers){gkey=F.key;sel=null}
- PD=pdg(S.dg?gwb()/S.dg:132);const krap=PD<118,us=PD>=600?2:PD>=290?3:PD>=116?6:12,H=F.hourly,D=F.daily,nd=F.d0+F.nd,n=nd*24,W=nd*PD,x=i=>i*PD/24,sl=(k,e=0)=>Array.from({length:n},(_,i)=>H[k]?.[i+e]),nw=x(F.hi+(+daar(F,Date.now()).slice(14,16))/60),keep=vers?F.d0*PD:gs.scrollLeft,ky=vers?0:gs.scrollTop;
+ PD=pdg(S.dg?gwb()/S.dg:132);const krap=PD<118,us=PD>=600?2:PD>=290?3:PD>=116?6:12,H=F.hourly,D=F.daily,nd=F.d0+F.nd,n=nd*24,W=nd*PD,x=i=>i*PD/24,sl=(k,e=0)=>Array.from({length:n},(_,i)=>H[k]?.[i+e]),nw=x(F.hi+(+daar(F,Date.now()).slice(14,16))/60),keep=vers||Math.abs(gs.scrollLeft-grust)<=3?gnu():gs.scrollLeft,ky=vers?0:gs.scrollTop;
  const rng=(a,st)=>{const v=a.filter(q=>q!=null);let lo=Math.floor(Math.min(...v)/st)*st,hi=Math.ceil(Math.max(...v)/st)*st;if(lo==hi)hi+=st;return[lo,hi]};
  /* dag en nacht: een tint over de hele grafiek, met een zachte overgang rond zonsopkomst en zonsondergang */
  const nst=[];for(let d=0;d<nd;d++)for(const[t,a,b]of[[D.sunrise[d],'n','d'],[D.sunset[d],'d','n']])if(t){const u=d*24+ +t.slice(11,13)+t.slice(14,16)/60;nst.push([u-.5,a],[u+.5,b])}
@@ -230,8 +232,8 @@ function drawG(){const gs=$('#gs');if(!F){gkey='';gs.innerHTML=`<p class="msg"${
   el.onpointermove=e=>{if(!sl0)return;sl0.cx=e.clientX;if(Math.abs(e.clientX-sl0.x0)>4)sl0.mv=1;if(sl0.mv)zet(uur(e.clientX-sl0.d))};
   el.onpointerup=el.onpointercancel=e=>{if(sl0&&!sl0.mv&&sl0.s&&e.type=='pointerup'){zet((sel??F.hi)+ +sl0.s);bij()}sl0=null;kn.classList.remove('dr')}}
  kn.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1,PageUp:-24,PageDown:24}[e.key];if(d){e.preventDefault();zet((sel??F.hi)+d);bij()}};
- gs.querySelectorAll('[data-c]').forEach(s=>s.onclick=e=>zet(uur(e.clientX)));rd();gs.scrollLeft=keep;gs.scrollTop=ky}
-veeg($('#gs'),()=>$('#gs'),()=>F.d0*PD,'#kn,#cu');
+ gs.querySelectorAll('[data-c]').forEach(s=>s.onclick=e=>zet(uur(e.clientX)));rd();gs.scrollLeft=keep;grust=gnu();gs.scrollTop=ky}
+veeg($('#gs'),()=>$('#gs'),gnu,'#kn,#cu');
 knijp($('#gs'),()=>$('#gs'),AX,()=>PD,v=>{const p=pdg(v);if(Math.abs(p-PD)>.2){S.dg=gwb()/p;drawG()}},'#kn,#cu');
 veeg($('#now'),()=>$('#pf'),()=>p0);
 knijp($('#now'),()=>$('#pf'),0,()=>PH,v=>{const p=phg(v);if(Math.abs(p-PH)>.02){S.lg=pfw()/24/p;$('#pf').innerHTML=land()}});
@@ -278,7 +280,7 @@ const TB=[['weer','Lijst','<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 1
 const navt=()=>$('#nav').innerHTML=TB.map(([i,t,p])=>`<button role="tab" data-t="${i}" aria-selected="${S.tab==i}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${vt(t)}</button>`).join('');
 const drawAll=()=>S.tab=='graf'?drawG():drawW();
 function tab(t){if(t=='graf'&&S.tab!='graf')gkey='';S.tab=t;save();$('#weer').hidden=t!='weer';$('#graf').hidden=t!='graf';$('#wolk').hidden=!kaart();navt();names();if(!kaart()){stopw();home=true;drawAll()}else{Z0=vak?{...Z,v:vak.join()}:null;/* altijd op nu beginnen, en gaan spelen zodra dat kan */pos=null;hold=0;eindh=0;wolken();if(vak){speel=1;ppw();if(wt.length)laadalle()}}}
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t!=S.tab)return tab(b.dataset.t);if(S.tab=='weer'){glijd($('#pf'),{left:p0});for(const q of['#weer','#days','#lk'])glijd($(q),{top:0})}else if(S.tab=='graf'){if(F){sel=null;drawG();glijd($('#gs'),{left:F.d0*PD})}}else if(vak)wpas()};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t!=S.tab)return tab(b.dataset.t);if(S.tab=='weer'){glijd($('#pf'),{left:p0});for(const q of['#weer','#days','#lk'])glijd($(q),{top:0})}else if(S.tab=='graf'){if(F){sel=null;drawG();glijd($('#gs'),{left:gnu()})}}else if(vak)wpas()};
 /* ---- instellingen ---- */
 function theme(){setScheme(S.mode);$('meta[name=theme-color]').content=document.documentElement.dataset.mode=='dark'?'#12181a':LI.k}matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 const segs=[];const seg=(q,o,get,set)=>{const e=$(q),r=()=>e.innerHTML=o.map(([v,t])=>`<button data-v="${v}" aria-pressed="${get()==v}">${vt(t)}</button>`).join('');r();segs.push(r);e.onclick=x=>{const b=x.target.closest('button');if(b){set(b.dataset.v);r();save()}}};
@@ -287,7 +289,7 @@ seg('#s5',[[1,'Vloeiend'],[0,'Alleen echte beelden']],()=>S.vl,v=>{S.vl=+v;vlk()
 seg('#s3',[['nl','Nederlands'],['en','English']],()=>S.lang,v=>{S.lang=v;taal()});
 function landtekst(){$('#wloc').innerHTML=LD.omtrek;$('#wloc').setAttribute('aria-label',LD.heel[S.lang=='en'?1:0]);$('#tipk').textContent=lnaam(LI);$('#geg').textContent=vt(LD.bron);$$('.lwis').forEach(b=>{b.innerHTML=`<img alt="" src="land-${LI.id}.png">`;b.title=vt('Wissel van land');b.setAttribute('aria-label',`${lnaam(LI)}. ${vt('Wissel van land')}`)});$('#dier').textContent=LD.css}
 /* ---- het icon: de telefoon leest het bij Add to Home Screen uit de pagina. Daarom na een keuze de pagina opnieuw laden zodra Settings dichtgaat ---- */
-const IC=[['zon','Zon','icon'],['palm','Palmeiland','palm']],icoonr=()=>$('#s6').innerHTML=IC.map(([v,t,f])=>`<button data-v="${v}" aria-pressed="${(S.icoon||'zon')==v}"><img alt="" src="${f}-180.png?v=0.12"><span>${vt(t)}</span></button>`).join('');segs.push(icoonr);let icw=0;
+const IC=[['zon','Zon','icon'],['palm','Palmeiland','palm']],icoonr=()=>$('#s6').innerHTML=IC.map(([v,t,f])=>`<button data-v="${v}" aria-pressed="${(S.icoon||'zon')==v}"><img alt="" src="${f}-180.png?v=0.13"><span>${vt(t)}</span></button>`).join('');segs.push(icoonr);let icw=0;
 $('#s6').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v==(S.icoon||'zon'))return;S.icoon=b.dataset.v;save();icoonr();icw=!icw};$('#set').addEventListener('close',()=>{if(icw)location.reload()});
 function taal(){document.documentElement.lang=S.lang;landtekst();VAST.forEach(([f,t])=>f(vt(t)));segs.forEach(f=>f());navt();names();vlk();tijdk();if(vak){wlaag();bk='';start_()}lijst();drawAll()}
 /* ---- plaatsen ---- */
@@ -435,7 +437,7 @@ function gps(cb){if(!navigator.geolocation)return cb?.(NOGPS());navigator.geoloc
 $('#auto').onclick=()=>{$('#pn').textContent=vt('Locatie zoeken…');gps((m,k)=>{$('#pn').textContent=m||'';if(!m){kies(k);$('#pl').close()}})};
 $$('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$$('dialog').forEach(d=>d.onclick=e=>{if(e.target==d)d.close()});
 /* ---- wisselen van land ---- */
-const landbestand=id=>LANDDATA[id]?Promise.resolve():new Promise((k,x)=>{const e=document.createElement('script');e.src=`land-${id}.js?v=0.12`;e.onload=()=>LANDDATA[id]?k():x(Error('land'));e.onerror=()=>{e.remove();x(Error('land'))};document.body.append(e)});
+const landbestand=id=>LANDDATA[id]?Promise.resolve():new Promise((k,x)=>{const e=document.createElement('script');e.src=`land-${id}.js?v=0.13`;e.onload=()=>LANDDATA[id]?k():x(Error('land'));e.onerror=()=>{e.remove();x(Error('land'))};document.body.append(e)});
 /* de keuzelijst: van elk land de plek die daar gekozen is, hoe laat het er is en, als die bewaard is, de temperatuur */
 function landlijst(){$('#lnm').textContent='';$('#lnl').innerHTML=LANDEN.map(l=>{const q=S.per[l.id],p=q?.pl?.[q.cur|0]??q?.pl?.[0],o=p&&oudF(p),t=new Date().toLocaleTimeString('nl-NL',{timeZone:l.tz,hour:'2-digit',minute:'2-digit'});return`<button class="lkrt" data-l="${l.id}" aria-pressed="${!!S.gekozen&&l.id==S.land}" style="background-image:linear-gradient(100deg,${l.v})"><img alt="" src="land-${l.id}.png"><span><b>${esc(lnaam(l))}</b><small>${esc(p?naamv(p):l.plek)} • ${t}${o?.current?.temperature_2m!=null?` • ${nf(Math.round(o.current.temperature_2m)||0)}°`:''}</small></span>${S.gekozen&&l.id==S.land?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"/></svg>':''}</button>`}).join('')}
 function landkies(){landlijst();if(!$('#ln').open)$('#ln').showModal()}
