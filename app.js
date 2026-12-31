@@ -289,7 +289,7 @@ seg('#s5',[[1,'Vloeiend'],[0,'Alleen echte beelden']],()=>S.vl,v=>{S.vl=+v;vlk()
 seg('#s3',[['nl','Nederlands'],['en','English']],()=>S.lang,v=>{S.lang=v;taal()});
 function landtekst(){$('#wloc').innerHTML=LD.omtrek;$('#wloc').setAttribute('aria-label',LD.heel[S.lang=='en'?1:0]);$('#tipk').textContent=lnaam(LI);$('#geg').textContent=vt(LD.bron);$$('.lwis').forEach(b=>{b.innerHTML=`<img alt="" src="land-${LI.id}.png">`;b.title=vt('Wissel van land');b.setAttribute('aria-label',`${lnaam(LI)}. ${vt('Wissel van land')}`)});$('#dier').textContent=LD.css}
 /* ---- het icon: de telefoon leest het bij Add to Home Screen uit de pagina. Daarom na een keuze de pagina opnieuw laden zodra Settings dichtgaat ---- */
-const IC=[['zon','Zon','icon'],['palm','Palmeiland','palm']],icoonr=()=>$('#s6').innerHTML=IC.map(([v,t,f])=>`<button data-v="${v}" aria-pressed="${(S.icoon||'zon')==v}"><img alt="" src="${f}-180.png?v=0.13"><span>${vt(t)}</span></button>`).join('');segs.push(icoonr);let icw=0;
+const IC=[['zon','Zon','icon'],['palm','Palmeiland','palm']],icoonr=()=>$('#s6').innerHTML=IC.map(([v,t,f])=>`<button data-v="${v}" aria-pressed="${(S.icoon||'zon')==v}"><img alt="" src="${f}-180.png?v=0.14"><span>${vt(t)}</span></button>`).join('');segs.push(icoonr);let icw=0;
 $('#s6').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v==(S.icoon||'zon'))return;S.icoon=b.dataset.v;save();icoonr();icw=!icw};$('#set').addEventListener('close',()=>{if(icw)location.reload()});
 function taal(){document.documentElement.lang=S.lang;landtekst();VAST.forEach(([f,t])=>f(vt(t)));segs.forEach(f=>f());navt();names();vlk();tijdk();if(vak){wlaag();bk='';start_()}lijst();drawAll()}
 /* ---- plaatsen ---- */
@@ -370,8 +370,8 @@ let pos=null,last=0,hold=0,eindh=0,sleep_=false,wkey='',lus=0;
 const opkaart=()=>S.tab!='weer'&&!document.hidden;
 function step(ts){lus=0;if(!opkaart())return;lus=requestAnimationFrame(step);try{stap(ts)}catch(e){console.warn(e)}}
 const start_=()=>{if(!lus&&opkaart()){last=performance.now();lus=requestAnimationFrame(step)}};
-function stap(ts){const dt=Math.max(0,Math.min(.1,(ts-last)/1e3));last=ts;const f=wt.filter(t=>FR.has(t));if(!vak)return;const[A,Z]=schaal();if(!wt.length){if(!sleep_)$('#wt_').value=(nuS()-A)/(Z-A)*1000;balk(A,Z);return}const z=Math.min(wt.at(-1),Math.max(Z,wt[0])),a0=Math.min(z,Math.max(wt[0],A));if(pos==null)pos=nuT();
- if(speel&&wt.length>1){/* vanaf nu vooruit zodra die beelden er zijn; pas terug naar het begin als alles binnen is */const u=(z-a0)/36e5;if(hold>0)hold-=dt;else{const np=pos+dt*Math.max(rad()?17:25,u*60/30)*6e4,j=wt.findLastIndex(t=>t<=np+1);if(j<0||FR.has(wt[j])&&(j+1>=wt.length||FR.has(wt[j+1])))pos=np}if(pos>=z){if(!eindh){eindh=1;hold=1.1;pos=z}else if(hold<=0&&f.length==wt.length){pos=a0;eindh=0}else pos=z}else eindh=0}
+function stap(ts){const dt=Math.max(0,Math.min(.1,(ts-last)/1e3));last=ts;const f=wt.filter(t=>FR.has(t));if(!vak)return;const[A,Z]=schaal();if(!wt.length){$('#wk_').hidden=true;if(!sleep_)$('#wt_').value=(nuS()-A)/(Z-A)*1000;balk(A,Z);return}const z=Math.min(wt.at(-1),Math.max(Z,wt[0])),a0=Math.min(z,Math.max(wt[0],A));if(pos==null)pos=nuT();
+ if(speel&&!sleep_&&wt.length>1){/* vanaf nu vooruit zodra die beelden er zijn; pas terug naar het begin als alles binnen is */const u=(z-a0)/36e5;if(hold>0)hold-=dt;else{const np=pos+dt*Math.max(rad()?17:25,u*60/30)*6e4,j=wt.findLastIndex(t=>t<=np+1);if(j<0||FR.has(wt[j])&&(j+1>=wt.length||FR.has(wt[j+1])))pos=np}if(pos>=z){if(!eindh){eindh=1;hold=1.1;pos=z}else if(hold<=0&&f.length==wt.length){pos=a0;eindh=0}else pos=z}else eindh=0}
  pos=Math.max(a0,Math.min(z,pos??nuT()));if(!sleep_)$('#wt_').value=(pos-A)/(Z-A)*1000;balk(A,Z);
  let i=wt.findLastIndex(t=>t<=pos+1);const la=wt[i],lb=S.vl?wt[Math.min(i+1,wt.length-1)]:la;/* nog niet geladen: het dichtstbijzijnde beeld dat er wel is */
  let a=FR.get(la),b=FR.get(lb),k=lb==la?0:(pos-la)/(lb-la);if(!a||!b){const n=f.length?f.reduce((m,t)=>Math.abs(t-pos)<Math.abs(m-pos)?t:m):null;a=b=n&&FR.get(n);k=0}if(k<.002)k=0;
@@ -404,7 +404,7 @@ function schuif(inp,doos){if(!TIK.vast(doos))return;let g=null;const D=28,zet=e=
  doos.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;const b=inp.getBoundingClientRect(),d=e.clientX-(b.left+D/2+(b.width-D)*(inp.value-inp.min)/(inp.max-inp.min));g=Math.abs(d)<26?d:0;zet(e)});doos.addEventListener('pointermove',e=>{if(g!=null&&e.isPrimary)zet(e)});for(const k of['pointerup','pointercancel'])doos.addEventListener(k,()=>{if(g!=null){g=null;inp.dispatchEvent(new Event('change'))}})}
 schuif($('#wt_'),$('.tw'));
 $('#wp_').onclick=()=>{if(speel)return stopw();if(!wt.length)return;speel=1;hold=0;ppw();if(pos>=nuT()-6e4&&(!rad()||pos>=wt.at(-1)-6e4))pos=wt[0];laadalle()};
-$('#wt_').oninput=e=>{if(!wt.length)return;sleep_=true;stopw();laadalle();const[A,Z]=schaal();pos=Math.max(wt[0],Math.min(wt.at(-1),A+(Z-A)*e.target.value/1000));tikje('tijd',Math.round(pos/3e5))};$('#wt_').onchange=()=>{sleep_=false;tk.tijd=null};
+$('#wt_').oninput=e=>{if(!wt.length)return;sleep_=true;hold=0;eindh=0;laadalle();const[A,Z]=schaal();pos=Math.max(wt[0],Math.min(wt.at(-1),A+(Z-A)*e.target.value/1000));tikje('tijd',Math.round(pos/3e5))};$('#wt_').onchange=()=>{sleep_=false;tk.tijd=null};
 $('#wloc').onclick=()=>{if(vak)wpas()};ppw();
 
 const PIJL='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 3 10.5l7.6 2.900L13.500 21z"/></svg>';
@@ -437,7 +437,7 @@ function gps(cb){if(!navigator.geolocation)return cb?.(NOGPS());navigator.geoloc
 $('#auto').onclick=()=>{$('#pn').textContent=vt('Locatie zoeken…');gps((m,k)=>{$('#pn').textContent=m||'';if(!m){kies(k);$('#pl').close()}})};
 $$('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$$('dialog').forEach(d=>d.onclick=e=>{if(e.target==d)d.close()});
 /* ---- wisselen van land ---- */
-const landbestand=id=>LANDDATA[id]?Promise.resolve():new Promise((k,x)=>{const e=document.createElement('script');e.src=`land-${id}.js?v=0.13`;e.onload=()=>LANDDATA[id]?k():x(Error('land'));e.onerror=()=>{e.remove();x(Error('land'))};document.body.append(e)});
+const landbestand=id=>LANDDATA[id]?Promise.resolve():new Promise((k,x)=>{const e=document.createElement('script');e.src=`land-${id}.js?v=0.14`;e.onload=()=>LANDDATA[id]?k():x(Error('land'));e.onerror=()=>{e.remove();x(Error('land'))};document.body.append(e)});
 /* de keuzelijst: van elk land de plek die daar gekozen is, hoe laat het er is en, als die bewaard is, de temperatuur */
 function landlijst(){$('#lnm').textContent='';$('#lnl').innerHTML=LANDEN.map(l=>{const q=S.per[l.id],p=q?.pl?.[q.cur|0]??q?.pl?.[0],o=p&&oudF(p),t=new Date().toLocaleTimeString('nl-NL',{timeZone:l.tz,hour:'2-digit',minute:'2-digit'});return`<button class="lkrt" data-l="${l.id}" aria-pressed="${!!S.gekozen&&l.id==S.land}" style="background-image:linear-gradient(100deg,${l.v})"><img alt="" src="land-${l.id}.png"><span><b>${esc(lnaam(l))}</b><small>${esc(p?naamv(p):l.plek)} • ${t}${o?.current?.temperature_2m!=null?` • ${nf(Math.round(o.current.temperature_2m)||0)}°`:''}</small></span>${S.gekozen&&l.id==S.land?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"/></svg>':''}</button>`}).join('')}
 function landkies(){landlijst();if(!$('#ln').open)$('#ln').showModal()}
